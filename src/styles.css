@@ -1469,3 +1469,53 @@ input:-webkit-autofill:focus {
   from { opacity: 0; transform: scale(0.92); }
   to { opacity: 1; transform: scale(1); }
 }
+
+.auth-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  background: #f1f3fa;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.auth-tab {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5b647c;
+  transition: all 0.15s ease;
+}
+
+.auth-tab.active {
+  background: #ffffff;
+  color: #5865d8;
+  box-shadow: 0 2px 8px rgba(27, 37, 64, 0.08);
+}
+
+.login-panel .login-box .field select {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #20283a;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 12px 10px 12px 0;
+  cursor: pointer;
+}
+
+.success {
+  background: #ecfdf3;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+  padding: 10px 13px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}

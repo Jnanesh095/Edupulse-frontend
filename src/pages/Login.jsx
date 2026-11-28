@@ -3,6 +3,8 @@ import {
   GraduationCap,
   User,
   Lock,
+  Mail,
+  UserCheck,
   Eye,
   EyeOff,
   ArrowRight,
@@ -12,12 +14,17 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { registerApi } from "../api/auth";
 
 export default function Login() {
+  const [mode, setMode] = useState("login"); // "login" | "register"
   const [u, setU] = useState("");
+  const [email, setEmail] = useState("");
   const [p, setP] = useState("");
+  const [role, setRole] = useState("STUDENT");
   const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
   // CAPTCHA State
@@ -118,6 +125,7 @@ export default function Login() {
   async function submit(e) {
     e.preventDefault();
     setErr("");
+    setSuccessMsg("");
 
     // Verify CAPTCHA
     if (
@@ -133,11 +141,30 @@ export default function Login() {
 
     setLoading(true);
     try {
-      await login(u, p);
-      nav("/dashboard");
+      if (mode === "register") {
+        await registerApi({
+          username: u.trim(),
+          email: email.trim() || null,
+          password: p,
+          role,
+        });
+        setSuccessMsg(`Account '${u.trim()}' registered as ${role}. You can now sign in.`);
+        setMode("login");
+        setP("");
+        setCaptchaInput("");
+        refreshCaptcha();
+      } else {
+        await login(u, p);
+        nav("/dashboard");
+      }
     } catch (e) {
-      setErr(e.response?.data?.message || "Login failed. Check credentials and backend.");
-      // Regenerate CAPTCHA on failed login
+      setErr(
+        e.response?.data?.message ||
+          (mode === "register"
+            ? "Registration failed. Check your details and try again."
+            : "Login failed. Check credentials and backend.")
+      );
+      // Regenerate CAPTCHA on failed attempt
       refreshCaptcha();
     } finally {
       setLoading(false);
@@ -190,11 +217,40 @@ export default function Login() {
       <section className="login-panel">
         <div className="login-box">
           <div className="mobile-brand"><GraduationCap /> EduPulse</div>
-          <span className="purple">WELCOME BACK</span>
-          <h2>Sign in to your workspace</h2>
-          <p className="muted">Use your faculty or administrator account to continue.</p>
+          <div className="auth-tabs">
+            <button
+              type="button"
+              className={mode === "login" ? "auth-tab active" : "auth-tab"}
+              onClick={() => {
+                setMode("login");
+                setErr("");
+                setSuccessMsg("");
+              }}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              className={mode === "register" ? "auth-tab active" : "auth-tab"}
+              onClick={() => {
+                setMode("register");
+                setErr("");
+                setSuccessMsg("");
+              }}
+            >
+              Create Account
+            </button>
+          </div>
+          <span className="purple">{mode === "register" ? "GET STARTED" : "WELCOME BACK"}</span>
+          <h2>{mode === "register" ? "Create your workspace account" : "Sign in to your workspace"}</h2>
+          <p className="muted">
+            {mode === "register"
+              ? "Register as a Student or Faculty member."
+              : "Use your student, faculty or administrator account to continue."}
+          </p>
 
           {err && <div className="error">{err}</div>}
+          {successMsg && <div className="success">{successMsg}</div>}
 
           <form onSubmit={submit}>
             <label>
@@ -205,10 +261,44 @@ export default function Login() {
                   value={u}
                   onChange={(e) => setU(e.target.value)}
                   placeholder="Enter username"
+                  minLength={3}
                   required
                 />
               </div>
             </label>
+
+            {mode === "register" && (
+              <>
+                <label>
+                  Email
+                  <div className="field">
+                    <Mail />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Enter email address"
+                      required
+                    />
+                  </div>
+                </label>
+
+                <label>
+                  Role
+                  <div className="field">
+                    <UserCheck />
+                    <select
+                      value={role}
+                      onChange={(e) => setRole(e.target.value)}
+                      required
+                    >
+                      <option value="STUDENT">STUDENT</option>
+                      <option value="FACULTY">FACULTY</option>
+                    </select>
+                  </div>
+                </label>
+              </>
+            )}
 
             <label>
               Password
@@ -273,12 +363,22 @@ export default function Login() {
               </label>
             </div>
 
-            <label className="remember">
-              <input type="checkbox" /> Remember me
-            </label>
+            {mode === "login" && (
+              <label className="remember">
+                <input type="checkbox" /> Remember me
+              </label>
+            )}
 
             <button className="primary" disabled={loading}>
-              {loading ? "Signing in..." : <>Sign in <ArrowRight /></>}
+              {loading
+                ? mode === "register"
+                  ? "Creating account..."
+                  : "Signing in..."
+                : (
+                  <>
+                    {mode === "register" ? "Create Account" : "Sign in"} <ArrowRight />
+                  </>
+                )}
             </button>
           </form>
 
